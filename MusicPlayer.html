@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telugu Movie Songs Player</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #ffe0f0, #ffd6f5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .player {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        width: 320px;
+        text-align: center;
+    }
+    h2 {
+        color: #d63384;
+        margin-bottom: 5px;
+    }
+    h3 {
+        color: #555;
+        font-weight: normal;
+        margin-top: 0;
+    }
+    input[type="text"] {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    input[type="range"] {
+        width: 100%;
+    }
+    .controls {
+        display: flex;
+        justify-content: center;
+        margin: 15px 0;
+    }
+    .controls button {
+        background: #ff85c1;
+        border: none;
+        color: white;
+        padding: 10px 15px;
+        margin: 0 5px;
+        border-radius: 50%;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .controls button:hover {
+        background: #e14e99;
+    }
+    .playlist {
+        margin-top: 10px;
+        text-align: left;
+        max-height: 120px;
+        overflow-y: auto;
+    }
+    .playlist div {
+        padding: 5px;
+        cursor: pointer;
+        border-radius: 5px;
+    }
+    .playlist div:hover {
+        background: #ffd6f5;
+    }
+    .active {
+        background: #ffb3dd;
+    }
+</style>
+</head>
+<body>
+
+<div class="player">
+    <h2 id="title">Song Title</h2>
+    <h3 id="artist">Movie Name</h3>
+
+    <input type="range" id="progress" value="0">
+
+    <div class="controls">
+        <button onclick="prevSong()">⏮</button>
+        <button onclick="togglePlay()" id="playPause">▶</button>
+        <button onclick="nextSong()">⏭</button>
+    </div>
+
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
+
+    <!-- Search Bar -->
+    <input type="text" id="search" placeholder="Search songs...">
+
+    <div class="playlist" id="playlist"></div>
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+    const songs = [
+        {title: "Samajavaragamana", artist: "Ala Vaikunthapurramuloo", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},
+        {title: "Butta Bomma", artist: "Ala Vaikunthapurramuloo", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"},
+        {title: "Naatu Naatu", artist: "RRR", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"},
+        {title: "Priyathama Priyathama", artist: "Majili", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"},
+        {title: "Inkem Inkem Inkem Kaavaale", artist: "Geetha Govindam", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"}
+    ];
+
+    let currentIndex = 0;
+    const audio = document.getElementById("audio");
+    const title = document.getElementById("title");
+    const artist = document.getElementById("artist");
+    const progress = document.getElementById("progress");
+    const volume = document.getElementById("volume");
+    const playPause = document.getElementById("playPause");
+    const playlistDiv = document.getElementById("playlist");
+    const searchInput = document.getElementById("search");
+
+    function renderPlaylist(filter = "") {
+        playlistDiv.innerHTML = "";
+        songs
+            .filter(song => song.title.toLowerCase().includes(filter.toLowerCase()) || song.artist.toLowerCase().includes(filter.toLowerCase()))
+            .forEach((song, index) => {
+                const songDiv = document.createElement("div");
+                songDiv.textContent = `${song.title} - ${song.artist}`;
+                songDiv.onclick = () => {
+                    currentIndex = songs.findIndex(s => s.title === song.title);
+                    loadSong(currentIndex);
+                    playSong();
+                };
+                if (index === currentIndex) songDiv.classList.add("active");
+                playlistDiv.appendChild(songDiv);
+            });
+    }
+
+    function loadSong(index) {
+        const song = songs[index];
+        title.textContent = song.title;
+        artist.textContent = song.artist;
+        audio.src = song.src;
+        renderPlaylist(searchInput.value);
+    }
+
+    function playSong() {
+        audio.play();
+        playPause.textContent = "⏸";
+    }
+
+    function pauseSong() {
+        audio.pause();
+        playPause.textContent = "▶";
+    }
+
+    function togglePlay() {
+        if (audio.paused) {
+            playSong();
+        } else {
+            pauseSong();
+        }
+    }
+
+    function prevSong() {
+        currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+        loadSong(currentIndex);
+        playSong();
+    }
+
+    function nextSong() {
+        currentIndex = (currentIndex + 1) % songs.length;
+        loadSong(currentIndex);
+        playSong();
+    }
+
+    audio.addEventListener("timeupdate", () => {
+        progress.value = (audio.currentTime / audio.duration) * 100 || 0;
+    });
+
+    progress.addEventListener("input", () => {
+        audio.currentTime = (progress.value / 100) * audio.duration;
+    });
+
+    volume.addEventListener("input", () => {
+        audio.volume = volume.value;
+    });
+
+    searchInput.addEventListener("input", () => {
+        renderPlaylist(searchInput.value);
+    });
+
+    audio.addEventListener("ended", nextSong);
+
+    // Init
+    loadSong(currentIndex);
+    renderPlaylist();
+</script>
+
+</body>
+</html>
